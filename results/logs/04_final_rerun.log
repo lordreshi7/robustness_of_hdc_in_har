@@ -1,0 +1,24 @@
+  E1 nc done
+  E1 lda done
+  E1 lr done
+  E1 svm done
+  E1 mlp done
+  E2 nc done
+  E2 lda done
+  E2 lr done
+  E2 svm done
+  E2 mlp done
+  E3 D=256 done
+  E3 D=1000 done
+  E3 D=5000 done
+  E3 D=20000 done
+  E4 done
+  E5 gaussian done
+  E5 dropout done
+  E5 input_msb done
+  E6 done
+  E7 done
+  E8 done
+  E9 done
+  E10 done
+Done in 277 s  {'e1': 19.0, 'e2': 15.2, 'e3': 34.2, 'e4': 0.7, 'e5': 144.7, 'e6': 0.0, 'e7': 0.2, 'e8': 2.2, 'e9': 60.5, 'e10': 0.0}

@@ -1,0 +1,36 @@
+Stage: final; train (7352, 561), test (2947, 561); D* = 5000
+  HDC D=   256 E=20: 0.21 s
+  HDC D=   512 E=20: 0.22 s
+  HDC D=  1000 E=20: 0.29 s
+  HDC D=  2000 E=20: 0.64 s
+  HDC D=  5000 E=20: 1.20 s
+  HDC D= 10000 E=10: 1.28 s
+  HDC D= 20000 E=10: 2.37 s
+  lda     {"shrinkage": "auto"}              0.18 s converged=True
+  lr      {"C": 1.0}                         1.37 s converged=True
+  svm     {"C": 1.0}                         1.37 s converged=True
+  mlp     {"H": 128, "alpha": 0.01}          6.40 s converged=True
+  rbf_svm {"C": 10.0, "gamma": 0.01}         0.48 s converged=True
+  hdc_bin_D256       acc 0.8453 [0.8327, 0.8585]  bits     1,536
+  hdc_bin_D512       acc 0.8890 [0.8775, 0.9002]  bits     3,072
+  hdc_bin_D1000      acc 0.8812 [0.8700, 0.8931]  bits     6,000
+  hdc_bin_D2000      acc 0.9094 [0.8992, 0.9196]  bits    12,000
+  hdc_bin_D5000      acc 0.9152 [0.9053, 0.9247]  bits    30,000
+  hdc_bin_e0_D5000   acc 0.8717 [0.8602, 0.8836]  bits    30,000
+  hdc_int8_D5000     acc 0.9118 [0.9016, 0.9220]  bits   240,000
+  hdc_bin_D10000     acc 0.9274 [0.9179, 0.9365]  bits    60,000
+  hdc_bin_e0_D10000  acc 0.8806 [0.8694, 0.8921]  bits    60,000
+  hdc_int8_D10000    acc 0.9267 [0.9172, 0.9355]  bits   480,000
+  hdc_bin_D20000     acc 0.9270 [0.9172, 0.9365]  bits   120,000
+  nc_float32         acc 0.8453 [0.8320, 0.8578]  bits   107,712
+  nc_int8            acc 0.8449 [0.8317, 0.8575]  bits    26,928
+  lda_float32        acc 0.9634 [0.9566, 0.9705]  bits   107,904
+  lda_int8           acc 0.5640 [0.5460, 0.5813]  bits    26,976
+  lr_float32         acc 0.9606 [0.9539, 0.9678]  bits   107,904
+  lr_int8            acc 0.9627 [0.9555, 0.9695]  bits    26,976
+  svm_float32        acc 0.9674 [0.9606, 0.9739]  bits   107,904
+  svm_int8           acc 0.9650 [0.9586, 0.9718]  bits    26,976
+  mlp_float32        acc 0.9596 [0.9525, 0.9667]  bits 2,326,720
+  mlp_int8           acc 0.9589 [0.9518, 0.9661]  bits   581,680
+  rbf_svm            acc 0.9620 [0.9549, 0.9685]  (1252 support vectors)
+Done in 28 s

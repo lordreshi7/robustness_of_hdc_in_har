@@ -1,0 +1,9 @@
+# Every read of the official UCI HAR test split (time | script | purpose)
+2026-12-03T15:14:35 | scripts/00_download_data.py | integrity check only (shapes, value range, NaN, volunteer overlap, class counts); no model trained or evaluated
+2026-12-03T15:34:20 | scripts/02_final_fit_and_clean_test.py | final stage: refit selected models on all training windows; clean test metrics
+2026-12-03T15:35:12 | scripts/03_fault_injection.py | final stage: fault injection S1 (all stored models) and S2 (HDC projection)
+2026-12-03T15:39:08 | scripts/04_extras.py | final stage: extra experiments e1,e2,e3,e4,e5,e6,e7,e8,e9 on fixed final models
+2026-12-04T00:15:35 | scripts/02_final_fit_and_clean_test.py | final stage: refit selected models on all training windows; clean test metrics; re-run of the complete final stage after fixing a post-processing bug (p@5 bootstrap interval) and adding two diagnostics; no choice changed
+2026-12-04T00:16:09 | scripts/03_fault_injection.py | final stage: fault injection S1 (all stored models) and S2 (HDC projection); re-run of the complete final stage after fixing a post-processing bug (p@5 bootstrap interval) and adding two diagnostics; no choice changed
+2026-12-04T00:20:07 | scripts/04_extras.py | final stage: extra experiments e1,e2,e3,e4,e5,e6,e7,e8,e9,e10 on fixed final models; re-run of the complete final stage after fixing a post-processing bug (p@5 bootstrap interval) and adding two diagnostics; no choice changed
+2026-12-08T18:01:42 | scripts/04_extras.py | final stage: extra experiments e5,e11 on fixed final models; added after reviewing the instructor's requirements: E11 (nearest class mean with and without lifting) and float32 input MSB flips in E5; analyses only, no choice depends on them

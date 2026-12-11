@@ -1,0 +1,21 @@
+\begin{tabular}{lrrr}
+\toprule
+Model and seed & Clean (\%) & p@5 (interp.) & AUC \\
+\midrule
+HDC 1-bit, $D=5{,}000$, projection seed 2026 & 91.5 & 0.0938 & 0.884 \\
+HDC 1-bit, $D=5{,}000$, projection seed 2027 & 91.7 & 0.101 & 0.887 \\
+HDC 1-bit, $D=5{,}000$, projection seed 2028 & 93.0 & 0.0709 & 0.896 \\
+HDC 1-bit, $D=5{,}000$, projection seed 2029 & 91.9 & 0.0772 & 0.885 \\
+HDC 1-bit, $D=5{,}000$, projection seed 2030 & 92.1 & 0.0765 & 0.887 \\
+MLP (float32), training seed 0 & 96.0 & \ensuremath{<10^{-5}} & 0.096 \\
+MLP (int8), training seed 0 & 95.9 & \ensuremath{1.2\times10^{-3}} & 0.637 \\
+MLP (float32), training seed 1 & 95.6 & \ensuremath{<10^{-5}} & 0.090 \\
+MLP (int8), training seed 1 & 95.6 & \ensuremath{1.3\times10^{-3}} & 0.645 \\
+MLP (float32), training seed 2 & 95.5 & \ensuremath{<10^{-5}} & 0.091 \\
+MLP (int8), training seed 2 & 95.4 & \ensuremath{1.5\times10^{-3}} & 0.653 \\
+MLP (float32), training seed 3 & 95.6 & \ensuremath{<10^{-5}} & 0.101 \\
+MLP (int8), training seed 3 & 95.7 & \ensuremath{1.3\times10^{-3}} & 0.654 \\
+MLP (float32), training seed 4 & 93.5 & \ensuremath{<10^{-5}} & 0.087 \\
+MLP (int8), training seed 4 & 93.5 & \ensuremath{1.4\times10^{-3}} & 0.632 \\
+\bottomrule
+\end{tabular}

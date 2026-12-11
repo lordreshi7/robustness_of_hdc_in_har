@@ -1,0 +1,14 @@
+\begin{tabular}{lp{4.4cm}p{3.0cm}rr}
+\toprule
+Model & Grid & Chosen & Val.\ acc.\ (\%) & Val.\ F1 (\%) \\
+\midrule
+HDC 1-bit & $D\in\{256,\dots,20{,}000\}$ (7 values), $E\in\{0,1,2,3,5,10,20\}$ & $\DS=5{,}000$, $E=20$ & 91.6 $\pm$ 3.0 & 91.4 \\
+ & & $D=10{,}000$, $E=10$ & 91.8 $\pm$ 2.9 & 91.6 \\
+NC & -- & -- & 81.0 $\pm$ 5.4 & 80.3 \\
+LDA & shrinkage $\in$ \{none, auto, 0.1, 0.3, 0.5\} & shrinkage = auto & 94.4 $\pm$ 2.8 & 94.2 \\
+LR & $C\in\{10^{-3},\dots,10^{2}\}$ (6 values) & $C=1$ & 93.5 $\pm$ 3.4 & 93.3 \\
+SVM & $C\in\{10^{-3},\dots,10\}$ (5 values) & $C=1$ & 93.8 $\pm$ 3.9 & 93.8 \\
+MLP & $H\in\{64,128,256\}$, $\alpha\in\{10^{-4},10^{-3},10^{-2}\}$ & $H=128$, $\alpha=0.01$ & 93.8 $\pm$ 3.2 & 93.6 \\
+RBF-SVM (reference) & $C\in\{1,10,100\}$, $\gamma\in\{10^{-3},10^{-2},10^{-1}\}$ & $C=10$, $\gamma=0.01$ & 94.1 $\pm$ 2.5 & 93.8 \\
+\bottomrule
+\end{tabular}

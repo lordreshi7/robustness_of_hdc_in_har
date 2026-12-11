@@ -1,0 +1,104 @@
+\section{Problem Formulation}
+\label{sec:problem}
+
+\textbf{Data and classifiers.} Each window of sensor data is a feature vector $x\in[-1,1]^{561}$ with an activity label
+$y\in\{1,\dots,6\}$. A classifier $f:\R^{561}\to\{1,\dots,6\}$ computes a score vector $s(x)\in\R^{6}$ and predicts
+$f(x)=\argmax_k s_k(x)$. We learn $f$ from the training windows and measure its accuracy on test windows from other
+volunteers.
+
+\textbf{The stored-bit view.} A trained model is fixed by its stored parameters: the weights and biases of a baseline,
+or the class prototypes of HDC. In a given storage format (float32, int8, or 1 bit), these parameters are a bit vector
+$b\in\{0,1\}^{M}$, where $M$ is the number of stored bits. We write $f_b$ for the classifier that uses the parameters
+encoded by $b$.
+
+\textbf{Fault model.} A fault pattern $e\in\{0,1\}^{M}$ has independent entries $e_i\sim\Bern(p)$, and the faulty model
+stores
+\begin{equation}
+  b' = b \oplus e .
+  \label{eq:fault}
+\end{equation}
+Flips are symmetric ($0\to1$ and $1\to0$) and hit only stored parameters; the inputs, the code, and the arithmetic are
+exact. Every model faces the same per-bit probability $p$. A model with more stored bits therefore suffers more flips at
+the same $p$, as it would in the same faulty memory.
+
+\textbf{Target quantity and summary metrics.} For a test set $\{(x_j,y_j)\}_{j=1}^{n}$ we study
+\begin{equation}
+  A(p) = \E_{e}\Big[\tfrac{1}{n}\textstyle\sum_{j=1}^{n} \mathbf{1}\{f_{b\oplus e}(x_j)=y_j\}\Big],
+  \label{eq:Ap}
+\end{equation}
+estimated by the mean $\bar A(p)$ over $R=\NTrials$ independent fault patterns. We test the grid
+\begin{equation}
+  G=\{10^{-5},\,10^{-4},\,10^{-3},\,10^{-2},\,0.05,\,0.1,\,0.2,\,0.3,\,0.4\}
+  \label{eq:grid}
+\end{equation}
+and summarize a curve by three numbers. \emph{Clean accuracy} is $A(0)$. \emph{p@5} is the largest tested $p_k\in G$
+such that $\bar A(p_j)\ge A(0)-5$ percentage points (pp) for every $p_j\le p_k$. We also interpolate the crossing
+log-linearly between the last passing and the first failing grid point. The
+\emph{robustness AUC} is the area under $\bar A(p)$ against $\log_{10}p$ over $[10^{-4},0.4]$ (trapezoid rule),
+divided by the width of that interval, so it lies in $[0,1]$. A model that keeps its accuracy $a$ over the whole range
+has AUC $a$.
+
+\textbf{Nearest mean is the Bayes rule.} Assume the class-conditional densities are Gaussian with a shared isotropic
+covariance, $x\mid y=k\sim\mathcal N(\mu_k,\sigma^2 I)$, and the priors are equal. The maximum a posteriori rule is then
+\begin{equation}
+  \hat y = \argmax_k \; p(x\mid y=k) = \argmin_k \; \lVert x-\mu_k \rVert^2 ,
+  \label{eq:bayes}
+\end{equation}
+the minimum-distance (nearest-mean) classifier. Nearest centroid (NC) estimates each $\mu_k$ by a class mean. LDA keeps
+the Gaussian model but replaces $\sigma^2 I$ by a shared full covariance $\Sigma$, which gives linear scores
+$w_k^{\top}x+b_k$.
+
+\textbf{HDC as lifting.} HDC maps $x$ to a hypervector
+\begin{equation}
+  \phi(x) = \sgn\!\big(P\,(x-\mu)\big)\in\{-1,+1\}^{D}, \qquad P\in\{-1,+1\}^{D\times 561},
+  \label{eq:lift}
+\end{equation}
+with a random matrix $P$, the mean $\mu$ of the training features, and $\sgn(0)=+1$. Each class has a binary prototype
+$c_k\in\{-1,+1\}^{D}$, and HDC predicts the nearest prototype in Hamming distance. For bipolar vectors $a,b$,
+\begin{equation}
+  a^{\top}b = D - 2\Ham(a,b), \qquad \lVert a-b\rVert^2 = 4\Ham(a,b) .
+  \label{eq:ham}
+\end{equation}
+So the nearest prototype in Hamming distance is also the nearest in Euclidean distance: single-pass HDC is the
+nearest-mean rule \eqref{eq:bayes} applied to the lifted vector $\phi(x)$, with binarized class means. Retraining
+(Section~\ref{sec:method}) then moves the prototypes away from the class means, as a perceptron would. The lifting also
+has a kernel reading. For a Gaussian $P$, two sign bits disagree with probability $\theta/\pi$, where $\theta$ is the angle between
+$x-\mu$ and $x'-\mu$~\cite{charikar2002similarity}, and random-projection encoding keeps the Hamming distance within
+$O(\sqrt{D})$ of $D\theta/\pi$~\cite{thomas2021theoretical}. The fraction of agreeing bits therefore estimates the
+degree-0 arc-cosine kernel $k_0(x,x')=1-\theta/\pi$~\cite{cho2009kernel}. In this reading, HDC acts approximately like
+a nearest-mean classifier in the feature space of an angular kernel. Our $P$ has $\pm1$ entries, not Gaussian ones, so
+the property holds only approximately; Section~\ref{sec:res-theory} measures it.
+
+\textbf{Nearest mean after lifting, and its limit.} The nearest-mean rule does not need binary prototypes. With the
+real-valued class means $m_k=\frac{1}{n_k}\sum_{i:\,y_i=k}\phi(x_i)$ of the $n_k$ training windows of class $k$, it
+predicts $\argmax_k\,\phi(x)^{\top}m_k-\tfrac12\lVert m_k\rVert^2$. For a Gaussian $P$,
+$\phi(x)^{\top}\phi(x')/D\to2k_0(x,x')-1$ as $D\to\infty$, and the rule becomes
+\begin{equation}
+  \hat y=\argmax_k\;\frac{1}{n_k}\sum_{i:\,y_i=k}k_0(x,x_i)\;-\;\frac{1}{2n_k^2}\sum_{i,j:\,y_i=y_j=k}k_0(x_i,x_j),
+  \label{eq:kernelnm}
+\end{equation}
+the nearest-mean rule in the feature space of $k_0$. (Divided by $D$, the score tends to twice the score of
+Eq.~\eqref{eq:kernelnm} minus $\tfrac12$; the factor and the constant are the same for every class, so they do not
+change the arg max.) Eq.~\eqref{eq:kernelnm} needs no finite $D$, so it shows where
+the lifted nearest-mean rule goes as $D$ grows (Section~\ref{sec:res-nm}).
+
+\textbf{Margin and noise under prototype flips.} Let $q=\phi(x)$ and $d_k=\Ham(q,c_k)$. If each prototype bit flips
+with probability $p$, a position where $q$ and $c_k$ agree becomes a disagreement with probability $p$, and a
+disagreement stays one with probability $1-p$. Hence
+\begin{equation}
+  \begin{aligned}
+    d'_k &= \Bin(D-d_k,\,p) + \Bin(d_k,\,1-p), \\
+    \E[d'_k] &= d_k(1-2p) + Dp, \qquad \operatorname{Var}[d'_k] = Dp(1-p),
+  \end{aligned}
+  \label{eq:flipdist}
+\end{equation}
+independently for the six prototypes. For the true class $y$ and a competitor $k$, the margin $m=d_k-d_y$ becomes
+$m'$ with $\E[m']=(1-2p)\,m$ and $\operatorname{Var}[m']=2Dp(1-p)$. If the normalized margin $\delta=m/D$ does not depend
+on $D$ (Section~\ref{sec:res-theory} shows it barely does), the decision survives with a signal-to-noise ratio
+\begin{equation}
+  z = \frac{(1-2p)\,\delta\,\sqrt{D}}{\sqrt{2p(1-p)}} .
+  \label{eq:snr}
+\end{equation}
+The flips shrink the gap only by the factor $1-2p$, while the noise grows like $\sqrt{D}$ against a gap that grows like
+$D$. So a longer hypervector tolerates a higher $p$. A float32 model has no such bound: one flip of the top exponent bit
+can multiply a weight by $2^{128}$.

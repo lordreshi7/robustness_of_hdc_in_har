@@ -1,0 +1,13 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+Comparison (A vs B) & A (\%) & B (\%) & A$-$B (pp) [window CI] & [volunteer CI] & $b/c$ & $p$ & $p_{\text{Holm}}$ \\
+\midrule
+HDC $\DS$ vs LDA & 91.5 & 96.3 & \ensuremath{-4.8} [\ensuremath{-5.8}, \ensuremath{-3.8}] & [\ensuremath{-5.7}, \ensuremath{-4.0}] & 37/179 & \ensuremath{<10^{-6}} & \ensuremath{<10^{-6}} \\
+HDC $D=10{,}000$ vs LDA & 92.7 & 96.3 & \ensuremath{-3.6} [\ensuremath{-4.5}, \ensuremath{-2.7}] & [\ensuremath{-4.4}, \ensuremath{-2.7}] & 44/150 & \ensuremath{<10^{-6}} & \ensuremath{<10^{-6}} \\
+HDC $\DS$ vs NC & 91.5 & 84.5 & \ensuremath{+7.0} [\ensuremath{+5.5}, \ensuremath{+8.4}] & [\ensuremath{+3.6}, \ensuremath{+9.9}] & 352/146 & \ensuremath{<10^{-6}} & \ensuremath{<10^{-6}} \\
+HDC $\DS$, $E=0$ vs NC & 87.2 & 84.5 & \ensuremath{+2.6} [\ensuremath{+1.7}, \ensuremath{+3.7}] & [\ensuremath{-0.3}, \ensuremath{+5.6}] & 149/71 & \ensuremath{<10^{-6}} & \ensuremath{<10^{-6}} \\
+HDC $\DS$: $E^\star$ vs $E=0$ & 91.5 & 87.2 & \ensuremath{+4.3} [\ensuremath{+3.1}, \ensuremath{+5.6}] & [\ensuremath{+2.5}, \ensuremath{+6.3}] & 259/131 & \ensuremath{<10^{-6}} & \ensuremath{<10^{-6}} \\
+LDA: float32 vs int8 & 96.3 & 56.4 & \ensuremath{+39.9} [\ensuremath{+38.1}, \ensuremath{+41.7}] & [\ensuremath{+37.1}, \ensuremath{+42.4}] & 1215/38 & \ensuremath{<10^{-6}} & \ensuremath{<10^{-6}} \\
+HDC $\DS$: 8-bit vs 1-bit & 91.2 & 91.5 & \ensuremath{-0.3} [\ensuremath{-1.2}, \ensuremath{+0.5}] & [\ensuremath{-1.6}, \ensuremath{+0.9}] & 92/102 & 0.52 & 0.52 \\
+\bottomrule
+\end{tabular}

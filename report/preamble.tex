@@ -1,0 +1,47 @@
+% Preamble for the EECE 5644 final report (NeurIPS 2026 style, preprint mode, course notice on page 1).
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{../figures/}{figures/}}  % ../figures in the project, figures/ in the standalone (Overleaf) copy
+\sisetup{group-separator={,}, group-minimum-digits=4}
+\captionsetup{font=small, labelfont=bf}
+\setlist{itemsep=1pt, topsep=2pt, parsep=0pt}
+
+% First-page notice: the course line replaces the conference notice of the NeurIPS style.
+\makeatletter
+\renewcommand{\@noticestring}{\scriptsize EECE 5644: Introduction to Machine Learning and Pattern Recognition: Final Project --- Northeastern University, Boston, MA.}
+\makeatother
+
+% Visible placeholders for the team (Task Allocation owners, repository URL).
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+% Notation
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Ham}{\operatorname{Ham}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\Bern}{\operatorname{Bernoulli}}
+\newcommand{\Bin}{\operatorname{Bin}}
+\newcommand{\pfive}{p@5}
+\newcommand{\DS}{D^{\star}}
+
+% Every result number in the text is a macro written by scripts/06_tables_and_numbers.py from results/.
+\input{generated/numbers.tex}

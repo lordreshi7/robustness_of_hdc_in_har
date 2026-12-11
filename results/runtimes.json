@@ -1,0 +1,47 @@
+{
+  "00_download_data": {
+    "seconds": 23.02,
+    "finished": "2026-12-03T15:14:35",
+    "note": ""
+  },
+  "01_tune": {
+    "seconds": 318.32,
+    "finished": "2026-12-04T00:14:52",
+    "note": ""
+  },
+  "02_final_fit_and_clean_test": {
+    "seconds": 31.5,
+    "finished": "2026-12-04T00:16:07",
+    "note": ""
+  },
+  "03_fault_injection": {
+    "seconds": 235.77,
+    "finished": "2026-12-04T00:20:05",
+    "note": ""
+  },
+  "04_extras": {
+    "seconds": 277.0,
+    "finished": "2026-12-08T18:04:19",
+    "note": "full run of 2026-12-04 (E5 and E11 were re-run on 2026-12-08 in 158 s)"
+  },
+  "05_figures": {
+    "seconds": 8.91,
+    "finished": "2026-12-04T00:25:47",
+    "note": ""
+  },
+  "06_tables_and_numbers": {
+    "seconds": 0.12,
+    "finished": "2026-12-08T18:36:41",
+    "note": ""
+  },
+  "07_build_slides": {
+    "seconds": 0.13,
+    "finished": "2026-12-08T18:38:30",
+    "note": ""
+  },
+  "08_make_submission": {
+    "seconds": 0.17,
+    "finished": "2026-12-08T18:59:01",
+    "note": ""
+  }
+}

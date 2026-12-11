@@ -1,0 +1,115 @@
+\section{Our Approach/Methodology}
+\label{sec:method}
+
+Figure~\ref{fig:pipeline} shows the two kinds of model and where the faults go. Every model maps $x\in[-1,1]^{561}$ to
+six class scores, and the prediction is the arg max.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F1_pipeline}
+  \caption{Pipeline. HDC centers a window, projects it with a random $\pm1$ matrix $P$, keeps the signs, and returns the
+  nearest of six binary prototypes. The baselines compute six scores from stored weights. Red boxes hold the stored
+  bits that flip. In scenario S1, faults hit the prototypes or the baseline parameters; in scenario S2 they also hit a
+  stored 1-bit copy of $P$. Gray: protected values.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Binary HDC (main model)}
+\textbf{Encoder.} $\mu$ is the mean of the fitting features, and $P\in\{-1,+1\}^{D\times561}$ has independent, uniform
+entries from a fixed seed. The encoder computes $h(x)=\sgn(P(x-\mu))$ as in Eq.~\eqref{eq:lift}. All dimensions use the
+first $D$ rows of one $20{,}000\times561$ master matrix, so a smaller $D$ is a subset of a larger one.
+
+\textbf{Single-pass training.} For each class $k$ we add the hypervectors of its training windows,
+$S_k=\sum_{i:\,y_i=k}h(x_i)\in\mathbb Z^{D}$, and keep the signs, $c_k=\sgn(S_k)$ with ties to $+1$. This is a binarized
+class mean in the lifted space.
+
+\textbf{Retraining.} We keep the integer sums $S_k$. For $E$ epochs we shuffle the training windows; for each
+mini-batch of 256 windows we predict with the current prototypes, and for each mistake (true class $y$, predicted class
+$\hat y$) we set $S_y \leftarrow S_y + h(x)$ and $S_{\hat y} \leftarrow S_{\hat y} - h(x)$; after the batch we recompute
+the prototypes. Imani et al.\ retrain in the same way with an adaptive learning rate~\cite{imani2019adapthd}; we use a
+fixed rate of 1. We choose $E\in\{0,1,2,3,5,10,20\}$ for each $D$ on validation folds.
+
+\textbf{Inference and storage.} The prediction is $\argmin_k\Ham(h(x),c_k)=\argmax_k h(x)^{\top}c_k$ by
+Eq.~\eqref{eq:ham}; ties go to the lowest class index. The model stores $6D$ bits (bit 1 for $+1$). Storing $P$ would
+add $561D$ bits.
+
+\subsection{HDC with 8-bit prototypes}
+This control uses the same encoder and the same final sums $S_k$ at the same $D$, but stores
+$q=\operatorname{clip}(\operatorname{round}(S/s),-127,127)$ as int8 with one scale $s=\max|S|/127$. Inference uses the
+cosine similarity between $h(x)$ and each stored prototype, with the norms computed from the stored (possibly faulty)
+values. It is the same lifting without binarization of the stored model.
+
+\subsection{Baselines}
+\textbf{Nearest centroid} (NC) stores the class means $\mu_k$ and predicts $\argmin_k\lVert x-\mu_k\rVert^2$, the rule
+of Eq.~\eqref{eq:bayes} without lifting. \textbf{LDA} (scikit-learn, \texttt{lsqr} solver) is the Gaussian model with a
+shared covariance; we tune its shrinkage and store the coefficients $W\in\R^{6\times561}$ and intercepts
+$b\in\R^{6}$. \textbf{Logistic regression} (LR) is multinomial with an L2 penalty (lbfgs); we tune $C$. The
+\textbf{linear SVM} (SVM) is one-vs-rest with the squared hinge loss and an L2 penalty; we tune $C$. Both store $W$ and $b$. The \textbf{MLP} has
+one hidden ReLU layer of $H$ units, trained with Adam and weight decay $\alpha$; it stores $W_1,b_1,W_2,b_2$. The
+features are already scaled to $[-1,1]$, so no model uses a scaler, and the faults hit the parameters each model
+actually uses. As a clean reference only, we also tune an RBF-kernel SVM. We wrote our own float64 forward passes for
+faulty evaluation; a unit test checks that they reproduce scikit-learn's clean predictions exactly.
+
+\subsection{Storage formats}
+\textbf{float32}: IEEE 754 single precision (1 sign, 8 exponent, and 23 mantissa bits) for every stored value.
+\textbf{int8}: symmetric per-tensor post-training quantization. Each tensor (for example $W$, or $b$) gets its own scale
+$s=\max|w|/127$; the stored value is $q=\operatorname{clip}(\operatorname{round}(w/s),-127,127)$ in two's complement, and
+inference uses $w'=q\,s$. \textbf{1 bit}: one bit per HDC prototype element. We assume that a few values are
+\emph{protected} (never faulted), because they would sit in protected registers: the quantization scales, the HDC
+centering vector $\mu$, the number of classes, and the code. Table~\ref{tab:clean} lists the stored bits of every model.
+
+\subsection{Fault-injection engine}
+To corrupt a model we copy its parameters, view them as unsigned integers (\texttt{uint32} for float32, \texttt{uint8}
+for int8), and XOR them with a random mask. For $p<0.02$ we draw $K\sim\Bin(M,p)$ and flip $K$ distinct positions
+chosen uniformly; for larger $p$ we draw a Bernoulli bit array and pack it into words. Both give the distribution of
+Eq.~\eqref{eq:fault}. A flip of a 1-bit prototype element changes its sign. Before inference we cast every stored value
+to float64, so the arithmetic itself cannot overflow (``exact'' arithmetic). A flipped exponent can still produce an
+infinite or NaN parameter. If a window's score vector then contains a NaN or $\pm\infty$, we count its prediction as
+wrong and log the fraction of such windows; Appendix~\ref{app:extra} repeats the analysis with a lenient rule. Unit tests
+check the engine: $p=0$ changes nothing; XOR twice restores the model; flipping bit 30 of the float32 value $0.01$ gives
+about $3.4\times10^{36}$; flipping bit 7 of the int8 value 5 gives $-123$; and the observed flip fraction matches $p$.
+
+\subsection{Scenarios and controls}
+In \textbf{scenario S1} (the main scenario), faults hit the prototypes (HDC) or the weights and biases (baselines). The
+HDC projection matrix stays fault-free, because hardware can rebuild random hypervectors on the fly instead of storing
+them~\cite{schmuck2019hardware}. In \textbf{scenario S2} (the HDC worst case), the same $p$ also hits a stored 1-bit copy
+of $P$, and we re-encode the test windows in every trial. Five controls compare models that differ mainly in one
+factor (Section~\ref{sec:res-controls} discusses what else differs):
+\begin{itemize}
+  \item \emph{dimension}: binary HDC over $D\in\{256,512,1000,2000,5000,10{,}000,20{,}000\}$, each $D$ with its own
+  validated number of retraining epochs;
+  \item \emph{single-bit storage}: 1-bit vs 8-bit HDC with the same sums and the same $D$ ($\DS$ and $\DFlag$);
+  \item \emph{averaged class prototype}: int8 nearest centroid vs int8 logistic regression, linear SVM, and LDA;
+  \item \emph{storage format}: float32 vs int8 for every baseline;
+  \item \emph{lifting and retraining}: HDC without retraining ($E=0$, a pure nearest-mean rule in the lifted space)
+  vs nearest centroid on the raw features, and HDC with vs without retraining.
+\end{itemize}
+To answer our instructor's question of how a nearest-mean classifier in a high dimension compares with the other
+methods (E11), we also run the nearest-mean rule on the lifted vectors with real-valued class means at every $D$ of the
+grid, and its limit $D\to\infty$ (Eq.~\eqref{eq:kernelnm}, computed with the centered training windows). With
+binarized means the same rule is single-pass HDC. These runs are clean (no faults). We run them on the validation
+folds and once on the test set; no choice depends on them.
+
+\subsection{Model selection and the one-time test stage}
+We keep the official split: \NTrain{} training windows from \NTrainVol{} volunteers and \NTest{} test windows from
+\NTestVol{} other volunteers. Windows overlap by 50\% and come from the same people, so a random split by window would
+leak information. We therefore shuffle the \NTrainVol{} training volunteers with a fixed seed and cut them into
+\NFolds{} folds of 3 volunteers; every model uses the same folds. Preprocessing (here, the HDC centering vector) is fit
+on the fitting part of each fold only. The selection metric is the mean validation accuracy over the folds, with ties
+broken by macro-F1 and then by the smaller model. For $D$ we fixed a rule before looking at any result: $\DS$ is the
+smallest $D$ whose mean validation accuracy is within \DstarTol{} pp of the best. We also keep $D=\DFlag$, the setting
+of our proposal. The ``best baseline'' for the statistical tests is the baseline with the highest validation accuracy.
+After selection we refit every chosen model on all training windows. Apart from a one-time integrity check of the
+downloaded files, only scripts run with a \texttt{-{}-final} flag read the test set, and only after selection; a log
+records every access (Appendix~\ref{app:repro}). No result of the final stage fed back into a choice.
+
+\subsection{Connection to course material}
+The study uses several ideas from the course. Nearest centroid is the minimum-distance classifier, the Bayes rule for
+Gaussian classes with equal priors and a shared isotropic covariance (Eq.~\ref{eq:bayes}). LDA is the Bayes rule for
+Gaussian classes with a shared full covariance, and it needs regularization (shrinkage) when the features are collinear.
+Logistic regression and the SVM are discriminative linear classifiers, and the MLP is a neural network, each with a
+regularization parameter chosen by cross-validation. Single-pass HDC is lifting to a high-dimensional space followed
+by a nearest-mean rule, with a kernel reading through the arc-cosine kernel, and retraining makes it discriminative; the RBF-SVM is the kernel method we use as
+a reference. We select every hyperparameter by cross-validation that respects the grouping of the data (volunteers).
+Our theory approximates sums of Bernoulli variables by Gaussians, and we report bootstrap and $t$ confidence intervals
+and McNemar's test.

@@ -1,0 +1,448 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental Setup}
+\label{sec:setup}
+
+\textbf{Data.} UCI HAR~\cite{anguita2013public,reyesortiz2013har} records 30 volunteers aged 19--48 who wore a Samsung
+Galaxy~S~II on the waist. The accelerometer and gyroscope were sampled at 50~Hz and cut into windows of 2.56~s with
+50\% overlap (128 readings). Each window has 561 time- and frequency-domain features, scaled to $[-1,1]$. The official
+split is by volunteer (70\%/30\%). Table~\ref{tab:data} gives the class counts; the classes are nearly balanced. We
+checked the files on download: \NTrain{}$\times$\NFeat{} training and \NTest{}$\times$\NFeat{} test features, no missing
+values, every feature in $[-1,1]$, and no volunteer in both splits. The feature names are not unique (\NDupNames{}
+repeated names), so our code uses column positions, not names.
+
+\begin{table}[t]
+  \caption{UCI HAR: windows per activity in the official split by volunteer.}
+  \label{tab:data}
+  \centering
+  \small
+  \input{generated/tables/T1_dataset}
+\end{table}
+
+\textbf{Hyperparameters.} Table~\ref{tab:hp} lists the grids, the chosen values, and the validation scores. LR uses
+\texttt{max\_iter} = 5,000, the linear SVM 10,000, and the MLP 300 epochs; every final fit converged.
+
+\begin{table}[t]
+  \caption{Hyperparameter grids, chosen values, and mean $\pm$ standard deviation of validation accuracy over the
+  \NFolds{} volunteer folds (Appendix~\ref{app:validation} lists every setting).}
+  \label{tab:hp}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \input{generated/tables/T2_hyperparameters}
+\end{table}
+
+\textbf{Fault trials.} We test $p\in\{0\}\cup G$ with the grid $G$ of Eq.~\eqref{eq:grid}, \NTrials{} independent trials
+per model and $p$, and the same \NTest{} test windows for every model. Trial $t$ at grid point $i$ uses the same seed for
+every model, and we store every seed. The extra experiments also use \NTrials{} trials.
+
+\textbf{Metrics and intervals.} We report accuracy and macro-F1 (the unweighted mean of the per-class F1 scores). For
+clean accuracy we give a 95\% percentile bootstrap interval over test windows (\NBoot{} resamples). Windows from one
+volunteer are correlated, so we also report a volunteer-level bootstrap that resamples the \NTestVol{} test volunteers.
+Fault curves show the mean over trials with a 95\% $t$-interval. For p@5 and the robustness AUC we bootstrap the trials
+(\NBoot{} resamples); a resample that fails already at the smallest tested $p$ counts as below the grid, so an interval
+can start at ``$<10^{-5}$''. We compare classifiers with McNemar's exact test on paired clean predictions and correct for
+multiple tests with the Holm method.
+
+\textbf{Hardware and software.} All runs use one \Cpu{} MacBook Pro (\RamGb{}~GB RAM) and Python \PyVersion{} with
+NumPy \VerNumpy{}, SciPy \VerScipy{}, scikit-learn \VerSklearn{}, pandas \VerPandas{}, and Matplotlib
+\VerMatplotlib{}. The whole pipeline, from download to figures, takes about \RtTotal{} minutes
+(Appendix~\ref{app:repro}).
+
+\subsection{Results}
+\label{sec:results}
+
+\subsubsection{Model selection and clean accuracy}
+\label{sec:res-clean}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.68\linewidth]{F2_validation_vs_D}
+  \caption{Validation accuracy of HDC against the dimension $D$ (mean $\pm$ standard deviation over \NFolds{} volunteer
+  folds). Retraining adds \ValRetrainGainMin--\ValRetrainGainMax{} pp at every $D$. The shaded band marks the \DstarTol-pp tolerance of the $\DS$ rule; the
+  horizontal lines are nearest centroid (no lifting) and the best baseline.}
+  \label{fig:val}
+\end{figure}
+
+\textbf{Validation.} Figure~\ref{fig:val} shows how validation accuracy grows with $D$. With retraining, it rises from
+\ValAccHdcTwoFiftySix\% at $D=256$ to \ValBestHdcAcc\% at $D=\ValBestHdcD$ and then levels off. By the pre-registered
+rule, $\DS=\Dstar$ (\ValAccHdcFiveK\%). Retraining helps at every $D$; without it, HDC stays between
+\ValAccHdcSingleTwoFiftySix\% and \ValAccHdcSingleTwentyK\%. The selected number of epochs is \EpochsDstar{} for every
+$D\le\Dstar$, the largest value in the grid, so more epochs might help a little at small $D$; we kept the grid fixed in
+advance. Among the baselines, LDA with automatic shrinkage is best (\ValAccLda\%) and becomes the ``best baseline''.
+Without shrinkage, LDA reaches only \ValAccLdaNoShrink\% (chance level): many of the 561 features are nearly collinear,
+so the pooled covariance is singular, and the Gaussian model needs regularization.
+
+\begin{table}[t]
+  \caption{Clean test results. Accuracy with a 95\% bootstrap interval over the \NTest{} test windows (\NBoot{}
+  resamples). For HDC, the bits in parentheses include a stored 1-bit projection matrix. Training time includes HDC
+  encoding; inference time is the median of 5 batched runs on the M2 CPU.}
+  \label{tab:clean}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \input{generated/tables/T3_clean}
+\end{table}
+
+\textbf{Clean test accuracy.} Table~\ref{tab:clean} gives the clean test results. We expected HDC to be a few points
+less accurate than the baselines, and it is: \AccHdcFiveK\% at $\DS$ and \AccHdcTenK\% at $D=\DFlag$, against
+\AccBaseMin--\AccBaseMax\% for LDA, logistic regression, the linear SVM, and the MLP. The gap to LDA is
+\GapHdcDstarBest{} pp at $\DS$ (McNemar $p$ \ESevenHdcVsBestP; Table~\ref{tab:tests}). Our HDC is more accurate than the
+89--90\% of earlier HDC models on this dataset~\cite{duan2022brain}, and the RBF-SVM reference (\AccRbf\%) matches the
+96\% of the dataset paper~\cite{anguita2013public}. The lifting itself seems to help: HDC without retraining, which is a
+pure nearest-mean rule in the lifted space, reaches \AccHdcSingleFiveK\% against \AccNcFp\% for nearest centroid on the
+raw features (\LiftGainDstar{} pp at $\DS$, \LiftGainFlag{} pp at $D=\DFlag$); this gain is significant over windows
+but not over volunteers (Section~\ref{sec:res-stats}). Retraining adds another \RetrainGainDstar{} pp. Int8 quantization changes the clean accuracy by at most \QuantDeltaMaxOther{} pp, with one exception: LDA falls
+from \AccLdaFp\% to \AccLdaInt\%. A diagnostic on the training windows shows why. The LDA weights are large (largest
+$|w|$ \LdaMaxW), so one int8 step of the weights is \ETenStepW. One step is smaller than the typical gap between the two
+best class scores (median \ETenGap), but the rounding errors of the 561 weights add up in every score, with a standard
+deviation of \ETenErrMin--\ETenErrMax{} per class, and that reorders the classes of many windows. Rounding only the
+weights lowers the training accuracy from \ETenAccFloat\% to \ETenAccW\%; rounding only the intercepts keeps
+\ETenAccB\%.
+
+\textbf{Validation against test.} Our instructor asked us to choose $D$ on validation data and to measure the test set
+only at the end, so that the test accuracy stays an honest estimate. Appendix Table~\ref{tab:valtest} puts every
+validation score next to its single test result. The order of the groups is the same on both: LDA, logistic
+regression, the SVM, the MLP, and the RBF-SVM first, then HDC at $\DS$ and $D=\DFlag$, then nearest centroid. Test accuracy is \ValTestShiftBaseMin--\ValTestShiftBaseMax{}
+points above validation accuracy for every baseline, but within \ValTestShiftHdcMin{} to \ValTestShiftHdcMax{} points
+of it for HDC, so validation understated the gap between HDC and the baselines. The choices made on validation cost
+little on test: $\DS$ is \DstarTestGap{} points below the best HDC dimension on test, and LDA, the best baseline on
+validation, is \BestBaselineTestGap{} points below the best baseline on test (the linear SVM). Had we chosen $D$ on the
+test set, we would have reported the maximum of seven test scores, an optimistic number.
+
+\subsubsection{Nearest mean in a high dimension}
+\label{sec:res-nm}
+
+\begin{table}[t]
+  \caption{Nearest mean with and without lifting (E11), compared with the other methods: mean validation accuracy over
+  the \NFolds{} volunteer folds and test accuracy with a 95\% bootstrap interval over the test windows. The
+  $D=\infty$ row is Eq.~\eqref{eq:kernelnm}. HDC with retraining no longer stores class means.}
+  \label{tab:nm}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \input{generated/tables/T7_nearest_mean}
+\end{table}
+
+Our instructor read HDC as an extreme form of lifting followed by a nearest-class-mean rule, and asked how such a
+classifier in a high dimension performs compared with other methods. Table~\ref{tab:nm} answers this (Appendix
+Figure~\ref{fig:nm} plots the test results against $D$). On the raw features the rule is nearest centroid: \NmRaw\% on test (\ValNmRaw\% on validation). After lifting
+with real-valued class means it reaches \NmRealTwoFiftySix\% at $D=256$ and \NmRealTenK\% at $D=\DFlag$, and its limit
+$D\to\infty$ reaches \NmKernel\% [\NmKernelLo, \NmKernelHi]. Eq.~\eqref{eq:kernelnm} is the limit for a Gaussian $P$;
+with our $\pm1$ matrix, the rule at $D=20{,}000$ is within \NmLimitGapMaxD{} points of it on test and within
+\ValNmLimitGapMaxFold{} points in every validation fold. In the limit, with real-valued means, the lifting therefore
+adds \NmKernelGainTest{} points on test (\NmKernelGainVal{} on validation, and between \ValNmFoldGainMin{} and
+\ValNmFoldGainMax{} points in each of the \NFolds{} folds) and closes a quarter to a third of the gap between nearest
+centroid and LDA (\NmGapClosedTest\% on test, \NmGapClosedVal\% on validation); \NmKernelToBest{} points remain.
+Binarizing the means costs accuracy at small $D$ (\NmSignTwoFiftySix\% at $D=256$) and nothing from $D=\DFlag$ on
+(\NmSignTenK\%). Retraining the prototypes on the same lifted vectors adds \NmRetrainOverRealFiveK{} points at $\DS$
+and \NmRetrainOverRealTenK{} at $D=\DFlag$ over the real-valued class means: HDC then reaches \AccHdcFiveK\% and
+\AccHdcTenK\%. Retraining changes the prototypes but not the features, and it recovers \NmRetrainShareFiveK\% (at
+$\DS$) and \NmRetrainShareTenK\% (at $D=\DFlag$) of the gap between the real-valued class means and LDA. A large part
+of the gap therefore comes from using class means as prototypes; we did not test how much of the rest comes from the
+lifted features themselves. A nearest-mean rule is the Bayes rule only for classes with a shared isotropic
+covariance, and more dimensions do not remove that assumption. LDA instead estimates a shared full covariance, and logistic
+regression, the SVM, and the MLP learn their boundaries directly; they reach \AccBaseMin--\AccBaseMax\%. In short,
+the simple nearest-mean classifier in a high dimension beats nearest centroid on validation and on test, but stays
+\NmKernelToBest{} points behind LDA even in the limit $D\to\infty$.
+
+\subsubsection{Main result: accuracy under bit flips}
+\label{sec:res-main}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F3_main_result}
+  \caption{Main result (scenario S1): test accuracy against the bit-flip probability $p$ (mean over \NTrials{} trials,
+  band = 95\% $t$-interval). Both panels show binary HDC at $\DS=\Dstar$ and $D=\DFlag$ (bold). (a) Baselines stored as
+  float32 (dashed). (b) Baselines stored as int8 (solid). Windows with a NaN or infinite score count as wrong, so
+  float32 curves can fall below chance.}
+  \label{fig:main}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Robustness in scenario S1. p@5: the largest tested $p$ before the mean accuracy falls 5 pp below the clean
+  accuracy, and its log-linear interpolation with a 95\% bootstrap interval over trials. AUC: normalized area under the
+  accuracy curve over $p\in[10^{-4},0.4]$ with a 95\% bootstrap interval. Right: mean accuracy over \NTrials{} trials.}
+  \label{tab:robust}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\linewidth}{!}{\input{generated/tables/T4_robustness}}
+\end{table}
+
+Figure~\ref{fig:main} and Table~\ref{tab:robust} give the main result. Our proposal expected 32-bit models to fail at
+very low rates, 8-bit models to degrade more gradually, and binary HDC to degrade smoothly and beat every baseline at
+high rates. All three hold. \emph{Float32 baselines} keep their accuracy only up to p@5 $=10^{-5}$ to $10^{-4}$,
+and the MLP, with \BitsMlpFp{} stored bits, fails already below $10^{-5}$. At $p=10^{-3}$ they are at \AccPaLdaFp--\AccPaNcFp\%, and at
+$p\ge0.1$ they are at or near 0\% because NaN and infinite scores appear. \emph{Int8 baselines} last longer: p@5 is
+\PFiveILrInt{} for logistic regression, \PFiveIMlpInt{} for the MLP, and \PFiveINcInt{} for nearest centroid.
+\emph{Binary HDC} keeps its accuracy up to $p\approx\PFiveIHdcFiveK$ at $\DS$ and $\PFiveIHdcTenK$ at $D=\DFlag$, that is
+\RatioPFiveDstarVsBestInt{} and \RatioPFiveFlagVsBestInt{} times the rate that the most robust baseline (int8 nearest
+centroid) tolerates. At $p=0.1$, HDC still has \AccPcHdcFiveK\% and \AccPcHdcTenK\%, while the best baseline at that rate, the
+\BestBaseAtPcName, keeps \BestBaseAtPc\%. The ranking is not the same at every $p$: at $p=10^{-3}$ the
+\BestBaseAtPaName{} (\BestBaseAtPa\%) is still more accurate than HDC, because its clean accuracy is higher. From $p=\CrossPTenK$ upward,
+HDC is more accurate than every baseline.
+
+\subsubsection{What makes HDC robust}
+\label{sec:res-controls}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F4_hdc_dimension}
+  \caption{Effect of the dimension on binary HDC (S1). (a) Accuracy against $p$ for five values of $D$. (b) Robustness
+  AUC and (c) interpolated p@5 for all seven values of $D$ (95\% bootstrap intervals over trials).}
+  \label{fig:dim}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F5_controls}
+  \caption{Controls (S1 unless stated; mean and 95\% $t$-interval over \NTrials{} trials). (a) 1-bit vs 8-bit HDC
+  prototypes built from the same sums. (b) Int8 nearest centroid vs int8 linear models. (c) Prototype faults only (S1)
+  vs prototype and projection faults (S2). (d) HDC with and without retraining, and nearest centroid.}
+  \label{fig:controls}
+\end{figure}
+
+
+Figures~\ref{fig:dim} and~\ref{fig:controls} separate the possible sources of robustness; Appendix
+Table~\ref{tab:controls} lists each control pair.
+
+\textbf{Single-bit storage matters most.} The 8-bit HDC model uses the same lifting, the same sums, and the same $D$ as
+binary HDC; only the stored format differs. Its p@5 falls from \PFiveIHdcFiveK{} to \PFiveIHdcEightFiveK{} at $\DS$
+(Figure~\ref{fig:controls}a), about the level of the int8 baselines, and its AUC (\AucHdcEightTenK{} at $D=\DFlag$) is
+lower than that of the smallest binary model (\AucHdcTwoFiftySix{} at $D=256$). The bit-level reason is simple. In 1-bit
+storage every flip changes one dot product $h^{\top}c_k$ by exactly 2 out of $D$. In int8 storage, a flip of bit 7
+changes a stored value by 128 steps, so a few flips can dominate a prototype's direction. This is the data-width effect
+that Zhang et al.\ observed inside HDC~\cite{zhang2021assessing}, here measured against standard classifiers.
+
+\textbf{The dimension adds robustness on top.} Within binary HDC, the AUC rises steadily from \AucHdcTwoFiftySix{} at
+$D=256$ to \AucHdcTwentyK{} at $D=20{,}000$ (Figure~\ref{fig:dim}b), and p@5 rises from \PFiveIHdcTwoFiftySix{} to
+\PFiveIHdcTwentyK{}. This matches Eq.~\eqref{eq:snr}: the signal-to-noise ratio grows like $\sqrt{D}$. The p@5 curve
+is not monotone at small $D$ (Figure~\ref{fig:dim}c) because p@5 is a threshold relative to each model's own clean
+accuracy, which itself varies with $D$; the AUC is the steadier measure.
+
+\textbf{The averaged prototype helps among int8 models.} Int8 nearest centroid is the most robust int8 baseline
+(p@5 \PFiveINcInt, AUC \AucNcInt; Figure~\ref{fig:controls}b), ahead of the MLP (\AucMlpInt), logistic regression
+(\AucLrInt), the linear SVM (\AucSvmInt), and LDA (\AucLdaInt). Several factors may contribute, and our controls do not
+separate them. The class means of bounded features have a small dynamic range (the largest value is \RangeNc{} times
+the median), so with per-tensor int8 a flipped high-order bit moves a centroid entry by an amount comparable to the
+other entries. But the range alone does not explain the ranking: the MLP weights have the widest range (\RangeMlp{}
+times the median) and are the second most robust, and LDA has a smaller range (\RangeLda) than logistic regression
+(\RangeLr) but is the least robust. The models also differ in their training objective and decision rule.
+
+\textbf{We see no robustness gain from the lifting itself.} No pair of our models isolates the lifting completely. The
+closest pair, 8-bit HDC and int8 nearest centroid, use the same storage format, but the HDC model is also retrained and
+scored by cosine similarity. The two are about equally robust by AUC (\AucHdcEightFiveK{} at $\DS$ against \AucNcInt),
+and nearest centroid even keeps its accuracy longer (p@5 \PFiveINcInt{} against \PFiveIHdcEightFiveK). The lifting
+raises the clean accuracy (\AccHdcEightFiveK\% against \AccNcInt\%). As far as our controls can tell, the robustness of
+binary HDC comes from its 1-bit storage and its dimension, not from the lifting.
+
+\textbf{Retraining shifts the advantage toward low flip rates.} Retraining raises the clean accuracy by
+\RetrainGainDstar{} pp and the AUC (\AucHdcFiveK{} against \AucHdcSingleFiveK{} at $\DS$), but its p@5 is lower
+(\PFiveIHdcFiveK{} against \PFiveIHdcSingleFiveK; Figure~\ref{fig:controls}d): the retrained model is more accurate at
+low $p$, and the single-pass model from $p=\RetrainCrossPFiveK$ upward. The margins explain this. Retraining moves hard
+windows from wrong to barely right and shrinks the margins of the correctly classified windows (median normalized
+margin \MarginRetrainFiveK{} against \MarginSingleFiveK{} at $\DS$), and by Eq.~\eqref{eq:snr} small margins are the
+first to flip back.
+
+\textbf{Storing the projection matrix (S2) costs some robustness.} When the same $p$ also hits a stored copy of $P$,
+the AUC at $D=\DFlag$ falls from \AucHdcTenK{} to \AucHdcTenKSII{} and p@5 from \PFiveIHdcTenK{} to \PFiveIHdcTenKSII{}
+(Figure~\ref{fig:controls}c; Appendix Table~\ref{tab:s2}), because a flipped bit of $P$ changes the encoding of every
+window. HDC is still far ahead of every baseline: at $p=0.1$ it keeps \AccPcHdcTenKSII\%. Rebuilding $P$ on the fly, as
+in S1, avoids this cost~\cite{schmuck2019hardware}.
+
+\subsubsection{Bit position and most significant bits}
+\label{sec:res-msb}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F6_bit_position}
+  \caption{Bit-position sensitivity (E1): accuracy when only bit $b$ is flipped, in a random 1\% of the stored values
+  (mean and 95\% $t$-interval over \NTrials{} trials). The horizontal line is binary HDC with a random 1\% of its
+  prototype bits flipped; for 1-bit storage every bit has the same weight.}
+  \label{fig:bitpos}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F7_msb_flips}
+  \caption{Most-significant-bit flips (E2): accuracy after flipping one high-order bit in each of $k$ randomly chosen
+  stored values (mean and 95\% $t$-interval over \NTrials{} trials). Bold lines: binary HDC with $k$ random prototype
+  bits flipped.}
+  \label{fig:msb}
+\end{figure}
+
+In his feedback on our proposal, our instructor expected that flipping the most significant bit would destroy
+off-the-shelf classifiers, and that this is likely known. Figures~\ref{fig:bitpos} and~\ref{fig:msb} show it directly. When bit 30, the top bit of the float32
+exponent, flips in 1\% of the stored values, logistic regression falls to \EOneBitThirtyLr\%, the SVM to
+\EOneBitThirtySvm\%, the MLP to \EOneBitThirtyMlp\%, and nearest centroid to \EOneBitThirtyNc\%. Mantissa flips do
+almost nothing to these four models (the lowest result is \EOneMantissaMinNc\%, for nearest centroid, whose clean
+accuracy is \AccNcFp\%). LDA is the exception again: its accuracy breaks
+from mantissa bit \EOneLdaFirstBadBit{} upward, because small relative errors in large, canceling coefficients become
+large score errors. The sign bit matters for nearest centroid (\EOneBitThirtyOneNc\%) and LDA (\EOneBitThirtyOneLda\%)
+but hardly for logistic regression, the SVM, and the MLP (\EOneBitThirtyOneSvm--\EOneBitThirtyOneLr\%), whose weights
+are small and centered on zero. For int8, bit 7 (the two's-complement sign) is the most damaging. In binary HDC every
+bit has the same weight, so a random 1\% of flipped prototype bits leaves \EOneHdcFiveK\% at $\DS$
+(clean \AccHdcFiveK\%).
+
+The MSB-targeted test (Figure~\ref{fig:msb}) counts single flips. One flip of bit 30 in a random float32 value lowers
+logistic regression from \AccLrFp\% to \ETwoExpLrKOne\% on average, the SVM to \ETwoExpSvmKOne\%, the MLP to
+\ETwoExpMlpKOne\%, and nearest centroid to \ETwoExpNcKOne\%; ten such flips leave every float32 baseline at or below
+\ETwoExpLdaKTen\%. Sign flips do far less damage for every model except LDA (after ten flips: logistic regression
+\ETwoSignLrKTen\%, nearest centroid \ETwoSignNcKTen\%, LDA \ETwoSignLdaKTen\%). Int8 bit-7 flips hurt the linear
+models (logistic regression \ETwoIntMsbLrKTen\% after 10 and \ETwoIntMsbLrKHundred\% after 100) but barely touch the
+MLP (\ETwoIntMsbMlpKTen\% after 10) and nearest centroid (\ETwoIntMsbNcKTen\%). HDC keeps \ETwoHdcFiveKKFiveHundred\% ($\DS$) and
+\ETwoHdcTenKKFiveHundred\% ($D=\DFlag$) after 500 random prototype flips. These results agree with the literature on deep
+networks: the high-order bits are the vulnerable ones~\cite{li2017understanding}, and single flips can cause graceless
+degradation~\cite{hong2019terminal}. Rakin et al.\ found that random flips barely hurt a quantized network while a few
+targeted flips destroy it~\cite{rakin2019bitflip}; our flips are random in position but always hit the most significant
+bit, so they sit between these two cases, and for float32 a single one is enough. Our instructor wrote ``the most
+significant bit of a feature''. Read as a stored value, his expectation holds for float32: one exponent flip in a
+random weight roughly halves the accuracy of logistic regression and the SVM, and ten such flips leave every float32
+baseline at or below \ETwoExpLdaKTen\%. Read as an input feature, Section~\ref{sec:res-input} gives the answer: one flipped exponent bit in one float32 input
+feature destroys every model, HDC included, while int8 inputs keep the damage bounded.
+
+\subsubsection{Theory vs experiment}
+\label{sec:res-theory}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F8_theory_vs_experiment}
+  \caption{Theory vs experiment for binary HDC (S1). (a) Measured accuracy (dots, 95\% $t$-interval over \NTrials{}
+  trials) and the prediction of the Gaussian model of Eq.~\eqref{eq:flipdist} (lines, \EThreeMc{} Monte Carlo draws per
+  window). (b) Empirical distribution of the normalized clean margin $m/D$ of the test windows.}
+  \label{fig:theory}
+\end{figure}
+
+
+For each test window we take its clean Hamming distances to the six prototypes, draw faulty distances from the Gaussian
+approximation of Eq.~\eqref{eq:flipdist}, and record how often the true class stays nearest. Figure~\ref{fig:theory}a
+overlays these predictions on the measured curves for four values of $D$. The largest gap over all $p$ and $D$ is
+\EThreeMaxGapGaussAll{} pp, and the mean gap is \EThreeMeanGapGaussAll{} pp. If we sample the exact binomials instead of
+the Gaussians, the prediction falls inside the measured 95\% interval at \EThreeBinomInsideFiveK{} of the \EThreeNp{}
+fault levels at $\DS$. We see three sources of the remaining gap. (1) In one trial all windows share one fault pattern,
+while the model treats the windows as independent; this does not change the mean, but it makes single trials noisy, so
+the measured mean of \NTrials{} trials carries sampling error. (2) The Gaussian model breaks exact ties at random,
+while the classifier breaks them toward the first class (ties affect \EThreeTiesTwoFiftySix\% of the windows at
+$D=256$ and \EThreeTiesFiveK\% at $\DS$). (3) The Gaussian tails are only approximate when $Dp$ is small.
+Figure~\ref{fig:theory}b explains why a larger $D$ helps: the distribution of normalized margins is almost the same for
+$D\ge1000$ (medians between \EThreeMedMarginFiveK{} and \EThreeMedMarginOneK), so the gain comes from the $\sqrt{D}$ noise
+reduction of Eq.~\eqref{eq:snr}, not from larger margins.
+
+Appendix Figure~\ref{fig:angles} checks the lifting view. The normalized Hamming distance tracks $\theta/\pi$ with a root mean
+square deviation of \EFourRmseTwoFiftySix{} at $D=256$ and \EFourRmseTenK{} at $D=10{,}000$, close to the binomial
+standard deviation $\sqrt{(\theta/\pi)(1-\theta/\pi)/D}$ (\EFourSdTwoFiftySix{} and \EFourSdTenK). A Gaussian $P$ gives
+\EFourGaussRmseTwoFiftySix{} and \EFourGaussRmseTenK, so our $\pm1$ projection behaves like a Gaussian one here, and the
+angular-kernel reading of Section~\ref{sec:problem} applies.
+
+\subsubsection{Errors by class}
+\label{sec:res-classes}
+
+
+Our proposal expected the first errors to appear between sitting and standing, the hardest pair even without
+faults~\cite{anguita2013public}. The confusion matrices in Appendix Figure~\ref{fig:confusion} confirm it. On clean data, sitting has the lowest recall for
+both HDC (\EEightHdcCleanRecSit\%) and LDA (\EEightBestCleanRecSit\%), and sitting predicted as standing is the largest
+error. Under faults the same pair fails first: standing is the first class whose recall drops by more than 5 pp (at
+$p=\EEightFirstP$), and at $p=0.1$ the recall of sitting is \EEightHdcPTenRecSit\% and that of standing
+\EEightHdcPTenRecStand\%, while lying stays at \EEightHdcPTenRecLie\%. The dataset paper also reports that sitting
+overlaps with standing~\cite{anguita2013public}; such windows have small margins, and by Eq.~\eqref{eq:snr} small
+margins flip first.
+Appendix Figure~\ref{fig:recall} shows the recall of every class against $p$.
+
+\subsubsection{Efficiency}
+\label{sec:res-eff}
+
+
+Table~\ref{tab:clean} and Appendix Figure~\ref{fig:memory} compare cost. Binary HDC at $\DS$ stores \BitsHdcFiveK{} bits, about
+as much as an int8 linear model (\BitsLrInt) and less than a float32 one (\BitsLrFp). If $P$ must be stored, HDC needs
+\BitsWithProjHdcFiveK{} bits, more than the int8 MLP (\BitsMlpInt). Inference is cheaper per operation but needs more
+operations: encoding takes $561D$ additions (\OpsAddHdcFiveK{} at $\DS$) and the search $6D$ XOR and popcount
+operations, while a linear model needs \OpsMacLrFp{} multiply-adds and the MLP \OpsMacMlpFp. In our NumPy code, which
+uses floating-point matrix products rather than bit operations, HDC takes \InferUsHdcFiveK{}~$\mu$s per window
+against \InferUsLrFp{}~$\mu$s for logistic regression. Training is fast for every model (\TrainSHdcFiveK{}~s for HDC
+with retraining, \TrainSMlpFp{}~s for the MLP).
+
+\subsubsection{Input corruption: a different question}
+\label{sec:res-input}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F12_input_corruption}
+  \caption{Input corruption (E5; mean and 95\% $t$-interval over \NTrials{} trials): clean models, corrupted test
+  inputs. (a) Gaussian noise. (b) A random fraction of the features set to 0. (c) Most significant bit flipped in $k$
+  features of 8-bit quantized inputs. (d) Bit 30, the top exponent bit, flipped in $k$ features of float32 inputs.
+  This tests noisy sensors and corrupted inputs, not faults in the stored model.}
+  \label{fig:input}
+\end{figure}
+
+A teammate asked whether we should corrupt the data instead of the model. The two questions differ: a model stays in
+memory for the life of the device, while the sensor data are new every few seconds. Figure~\ref{fig:input} keeps the
+models clean and corrupts the test inputs. Here HDC has no consistent advantage. Under Gaussian noise with
+$\sigma=0.5$ it loses \EFiveLossGaussHalfHdcTenK--\EFiveLossGaussHalfHdcFiveK{} points, a little less than logistic
+regression (\EFiveLossGaussHalfLr) and the MLP (\EFiveLossGaussHalfMlp) and much less than the SVM and LDA, but more
+than nearest centroid (\EFiveLossGaussHalfNc). Under input MSB flips it tracks logistic regression and the MLP up to
+100 flips per window and falls further at 200. With 40\% of the features set to 0 it loses
+\EFiveLossDropFortyHdcFiveK{} points, against \EFiveLossDropFortyLr{} for logistic regression and
+\EFiveLossDropFortyMlp{} for the MLP. An input error passes through every row of $P$, so it shifts many bits of $h(x)$ in a correlated way; the
+redundancy that protects the stored prototypes does not protect the encoding. Robustness to memory faults and
+robustness to noisy sensors are different properties.
+
+Panels (c) and (d) answer our instructor's remark for input features. In int8, a flip of bit 7 moves a feature by
+exactly 128 quantization steps (about 1.0 on the $[-1,1]$ scale), so the damage grows with the number of flipped
+features: one flipped feature per window costs every model at most \EFiveLossMsbOneMax{} points, ten cost
+\EFiveLossMsbTenMin--\EFiveLossMsbTenMax, and even with 200 of the 561 features flipped every model stays at or above
+\EFiveMsbTwoHundredAccMin\%. In float32, one flip of the top exponent bit destroys every model. Bit 30 is 0 for
+every value in $[-1,1]$, so flipping it multiplies a nonzero feature by $2^{128}\approx3.4\times10^{38}$ (a feature
+equal to $\pm1$ becomes infinite, and an exact 0 becomes $\pm2$). With one flipped feature per window, the baselines
+fall to \EFiveFloatOneBaseMin--\EFiveFloatOneBaseMax\% and HDC to \EFiveFloatOneHdcMin--\EFiveFloatOneHdcMax\%, close
+to the \TestShareMin--\TestShareMax\% that a constant guess of one class scores; with ten, the baselines stay at
+\EFiveFloatTenBaseMin--\EFiveFloatTenBaseMax\% and HDC at \EFiveFloatTenHdcMin--\EFiveFloatTenHdcMax\%. The huge
+feature dominates every score, so the prediction no longer depends on the rest of the window. For logistic regression,
+the SVM, LDA, and the MLP it depends only on which feature flipped and on its sign. For HDC, $P(x-\mu)$ is dominated by
+the column of $P$ that belongs to the flipped feature, so $h(x)$ is that column up to its sign, whatever the window.
+For nearest centroid, the six squared distances even become equal in float64 arithmetic, so every finite window gets
+the first class, Walking, and its \EFiveFloatOneNc\% is about the share of Walking windows in the test set. After one flip, only \EFiveFloatOneNonfinite\% of the
+windows get a non-finite baseline score (those whose flipped feature was exactly $\pm1$), so the strict rule for
+non-finite scores does not cause this result: even if all of them were right, no baseline would exceed
+\EFiveFloatOneBaseBound\%. After ten flips the share grows to \EFiveFloatTenNonfinite\%, and the same bound is
+\EFiveFloatTenBaseBound\%. Our instructor's expectation therefore holds for float32 inputs, and HDC is not spared: its
+robustness protects the stored model, not the input.
+
+\subsubsection{Statistical tests and seed variability}
+\label{sec:res-stats}
+
+\begin{table}[t]
+  \caption{Paired comparisons on clean test predictions. Differences in pp with 95\% bootstrap intervals over windows
+  and over volunteers; $b/c$: windows only A / only B gets right; $p$: McNemar exact test; $p_{\text{Holm}}$: Holm
+  correction over the seven tests.}
+  \label{tab:tests}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \input{generated/tables/T6_tests}
+\end{table}
+
+Table~\ref{tab:tests} tests the clean comparisons. The gap between HDC and LDA is significant ($p_{\text{Holm}}$
+\ESevenHdcVsBestPHolm), and so are the gains from retraining and from lifting plus retraining over nearest centroid. Two
+results need care. The gain of lifting alone over nearest centroid (\ESevenSingleVsNcDiff{} pp) is significant at the
+window level, but its volunteer-level interval [\ESevenSingleVsNcClLo, \ESevenSingleVsNcClHi] includes 0, so with only
+\NTestVol{} test volunteers we call it suggestive. And 8-bit and 1-bit HDC do not differ on clean data
+($p$ = \ESevenEightVsOneP), so the large robustness difference between them comes at no clean cost. McNemar's test
+treats windows as independent, which they are not; the volunteer-level intervals are the more cautious check. Over five
+projection seeds (E9 draws fresh fault patterns, so its run with our main seed differs slightly from Table~\ref{tab:robust}),
+binary HDC at $\DS$ reaches \ENineHdcAccMin--\ENineHdcAccMax\% clean accuracy and p@5
+\ENineHdcPFiveMin--\ENineHdcPFiveMax; over five training seeds, the float32 MLP fails below $p=10^{-5}$ for all \ENineMlpFpNBelow{} seeds and the
+int8 MLP has p@5 between \ENineMlpIntPFiveMin{} and \ENineMlpIntPFiveMax{} (Appendix Table~\ref{tab:seeds}). The
+conclusions do not depend on the seed.
+
+\subsubsection{Limitations}
+\label{sec:limits}
+We simulate faults; we use no measured fault maps of real hardware. Our flips are independent and random; burst,
+stuck-at, and targeted faults may behave differently, and targeted flips are known to be far worse for deep
+networks~\cite{rakin2019bitflip}. We use one dataset with 561 engineered features. We protect the quantization scales,
+the HDC centering vector, and the code, and we compute in float64; real float32 hardware would overflow more often and
+produce more NaN and infinite values, which can only make the float32 baselines worse. Per-tensor int8 is a simple
+scheme; per-channel scales would likely help LDA. The test set has only \NTestVol{} volunteers, so intervals over windows
+understate the variation between people. Finally, the retraining epochs selected for small $D$ sit at the edge of the
+grid.

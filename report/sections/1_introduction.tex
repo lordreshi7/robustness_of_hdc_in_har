@@ -1,0 +1,57 @@
+\section{Introduction}
+\label{sec:intro}
+
+Wearable devices run classifiers on cheap, low-power hardware. One way to save energy is to run the memory at a lower
+voltage, but such memory has more bit errors: a stored 0 becomes 1, or a 1 becomes 0~\cite{zhang2022scalehd}. These
+errors are silent. The program does not stop; it only computes with a wrong value. The size of the damage depends on
+which bit flips. If the top exponent bit of the 32-bit float $0.01$ flips, the value becomes about $3.4\times10^{36}$.
+In deep networks, single flips in high-order bits can change a prediction or destroy the accuracy of the whole
+model~\cite{li2017understanding,hong2019terminal}.
+
+Hyperdimensional computing (HDC) is a candidate for such memory. HDC maps each input to a long vector of $D$ bits (a
+hypervector) and spreads the information over all components, so the damage should depend on how many bits fail, not on
+which ones~\cite{kanerva2009hyperdimensional}. Studies that inject errors into HDC models report high
+tolerance~\cite{zhang2021assessing,zhang2022scalehd}. But most of them compare HDC only with other HDC designs, and they
+do not isolate the cause of the robustness: the high dimension, the 1-bit storage, or the averaged class prototypes.
+
+\textbf{Research question.} How robust is binary HDC to random bit flips in its stored model, compared with standard
+classifiers under the same fault model, and which design choice makes it robust? We study this question on the UCI
+Human Activity Recognition (HAR) data~\cite{anguita2013public,reyesortiz2013har}. We picked it for three reasons. It is
+a real wearable task. It has an official split by volunteer, so every model is tested on new people. And it lets us
+connect HDC to a central idea of the course: before retraining, HDC is an extreme form of lifting followed by a
+nearest-class-mean rule, which is the Bayes decision rule for Gaussian classes with equal priors and a shared isotropic
+covariance. Nearest centroid on the raw features is the same rule without the lifting, so it shows what the lifting
+adds.
+
+\textbf{Main findings.}
+\begin{itemize}
+  \item \emph{Clean accuracy.} Binary HDC reaches \AccHdcFiveK\% at the validation-selected dimension
+  $\DS=\Dstar$ and \AccHdcTenK\% at $D=\DFlag$. The linear models and the MLP reach \AccBaseMin--\AccBaseMax\%. The
+  lifting alone adds \LiftGainDstar{} points over nearest centroid on the raw features (\AccNcFp\%; significant over
+  windows but not over volunteers), and retraining adds \RetrainGainDstar{} more.
+  \item \emph{Nearest mean in a high dimension.} With real-valued class means, the lifted nearest-mean rule reaches
+  \NmRealTenK\% at $D=\DFlag$ and \NmKernel\% in the limit $D\to\infty$, against \NmRaw\% without lifting: it closes
+  a quarter to a third of the gap to LDA (\AccLdaFp\%). For this rule a larger $D$ cannot close the rest; retraining the
+  prototypes closes part of it.
+  \item \emph{Robustness.} Float32 baselines keep their accuracy (within 5 points) only up to $p\le10^{-4}$; the
+  MLP fails already below $10^{-5}$. Int8 baselines last up to $p\approx\PFiveINcInt$. Binary HDC lasts up to $p\approx\PFiveIHdcFiveK$ ($\DS$) and
+  $\PFiveIHdcTenK$ ($D=\DFlag$). From $p=\CrossPTenK$ upward, HDC is more accurate than every baseline.
+  \item \emph{Source of robustness.} 1-bit storage matters most: 8-bit HDC built from the same class sums loses 5
+  points at $p\approx\PFiveIHdcEightFiveK$, like the int8 baselines. A larger $D$ adds robustness on top (robustness
+  AUC from \AucHdcTwoFiftySix{} at $D=256$ to \AucHdcTwentyK{} at $D=20{,}000$). Among int8 baselines, the averaged
+  prototype (nearest centroid) is the most robust.
+  \item \emph{Most significant bits.} One flip of the top exponent bit of a random float32 weight lowers logistic
+  regression from \AccLrFp\% to \ETwoExpLrKOne\% on average, while 500 random flips in the HDC prototypes leave
+  HDC at \ETwoHdcFiveKKFiveHundred\% ($\DS$; clean \AccHdcFiveK\%). The same flip in one float32 input feature
+  destroys every model, HDC included (\EFiveFloatOneBaseMin--\EFiveFloatOneHdcMax\%).
+  \item \emph{Theory.} A Gaussian model of the faulty Hamming distances predicts the measured HDC accuracy within
+  \EThreeMaxGapGaussAll{} points at every tested $p$ and $D$.
+\end{itemize}
+
+\textbf{Contributions.} (1) A controlled comparison of binary HDC with five standard classifiers, each stored as float32
+and int8, under one fault model, with every choice made on volunteer-wise validation folds and one final test stage.
+(2) Controls that isolate dimension, 1-bit storage, averaged prototypes, lifting, and retraining. (3) Bit-position and
+most-significant-bit experiments that measure how fragile off-the-shelf models are, in stored values and in input
+features. (4) A predictive model of HDC under prototype faults, and the link from HDC to the nearest-mean Bayes rule
+and to an angular kernel, with the nearest-mean rule measured at every $D$ and in the limit $D\to\infty$. (5) Tested code that
+reproduces every number in this report with one command.

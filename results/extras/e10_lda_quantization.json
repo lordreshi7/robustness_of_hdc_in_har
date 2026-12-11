@@ -1,0 +1,14 @@
+{
+  "note": "training windows only",
+  "train_acc_float": 0.9815016322089227,
+  "train_acc_int8": 0.6020130576713819,
+  "train_acc_int8_W_only": 0.5749455930359086,
+  "train_acc_int8_b_only": 0.9217899891186072,
+  "step_W": 13.664392567317286,
+  "step_b": 77.47773842650939,
+  "max_abs_W": 1735.3778560492954,
+  "median_top2_gap": 32.38239081122083,
+  "frac_gap_below_step_W": 0.29760609357997825,
+  "score_error_sd_min": 16.305257536532096,
+  "score_error_sd_max": 30.123458030587052
+}

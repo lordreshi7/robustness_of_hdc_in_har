@@ -1,0 +1,38 @@
+\section{Related Work}
+\label{sec:related}
+
+\textbf{HDC and HDC classifiers.} Kanerva introduced hyperdimensional computing and its holistic representation, in
+which information is spread equally over all components~\cite{kanerva2009hyperdimensional}. Kleyko et al.\ survey HDC
+models and data transformations, including random projection~\cite{kleyko2022survey}, and Ge and Parhi review the
+classification pipeline: encode, bundle the class hypervectors, and compare by Hamming distance~\cite{ge2020classification}.
+Rahimi et al.\ built robust and energy-efficient HDC classifiers for language recognition~\cite{rahimi2016robust} and
+for EMG gestures, where HDC reached 97.8\% accuracy with a third of the training data an SVM
+needed~\cite{rahimi2016hyperdimensional}. Kim et al.\ applied HDC to activity recognition and trained it up to
+486$\times$ faster than a neural network~\cite{kim2018efficient}. Imani et al.\ retrain the class hypervectors after
+each training error, with an adaptive learning rate~\cite{imani2019adapthd}. Karunaratne et al.\ ran HDC on 760,000
+phase-change memory devices with accuracy comparable to software~\cite{karunaratne2020inmemory}.
+
+\textbf{Robustness of HDC.} Zhang et al.\ injected errors into the stored class hypervectors (the associative memory)
+and found HDC tolerant, but the result depended strongly on the data width~\cite{zhang2021assessing}. ScaleHD raised
+this robustness by up to 10,000$\times$ and traded it for energy through voltage scaling~\cite{zhang2022scalehd}. Duan et
+al.\ argued that the high dimension is a drawback: their low-dimensional classifier was more accurate and much smaller,
+and in a bit-error test on one image dataset it was about as robust as HDC, which they explain by the equal importance
+of all bits~\cite{duan2022brain}. In their comparison, earlier HDC models reached about 89--90\% on UCI HAR.
+
+\textbf{Bit flips in deep networks.} Li et al.\ showed that one bit flip can cause a misclassification in a deep
+network, that the vulnerable bits are the high-order bits, and that the vulnerability grows with the value range of the
+data type~\cite{li2017understanding}. Hong et al.\ showed that single flips in the parameters can cause severe,
+``graceless'' accuracy drops~\cite{hong2019terminal}. Rakin et al.\ searched for the worst flips in quantized networks:
+13 targeted flips among 93 million bits dropped ResNet-18 on ImageNet from 69.8\% to 0.1\% top-1 accuracy, while 100
+random flips cost less than 1\%~\cite{rakin2019bitflip}.
+
+\textbf{Theory.} For sign random projections, two vectors' sign bits disagree with probability
+$\theta/\pi$~\cite{charikar2002similarity}. Thomas et al.\ show that random-projection encoding preserves angles
+(Hamming distance $\approx D\theta/\pi \pm O(\sqrt{D})$) and that the number of corrupted coordinates HDC can tolerate
+grows with $D$~\cite{thomas2021theoretical}. Cho and Saul define the degree-0 arc-cosine kernel $k_0(x,y)=1-\theta/\pi$,
+which links sign features to an angular kernel~\cite{cho2009kernel}.
+
+\textbf{How our work differs.} The HDC studies above vary HDC designs and mostly compare HDC with HDC; the
+deep-network studies use other models and often targeted attacks. We compare HDC with standard classifiers under one
+fault model, on one test set, with every baseline stored both as float32 and as int8. We add controls that change one
+factor at a time, so we can say where the robustness comes from, and a simple model that predicts it.

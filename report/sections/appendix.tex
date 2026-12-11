@@ -1,0 +1,225 @@
+\section{Full validation results}
+\label{app:validation}
+
+Table~\ref{tab:val-hdc} gives the mean validation accuracy of binary HDC for every dimension and number of retraining
+epochs (bold: the selected epochs), and of 8-bit HDC at the selected epochs. Table~\ref{tab:val-base} gives every
+baseline setting ($\star$: selected). All values are means over the \NFolds{} volunteer folds.
+Table~\ref{tab:valtest} puts the validation score of every selected model next to its single test result
+(Section~\ref{sec:res-clean}).
+
+\begin{table}[h]
+  \caption{HDC validation accuracy (\%) by dimension $D$ and retraining epochs $E$.}
+  \label{tab:val-hdc}
+  \centering
+  \small
+  \input{generated/tables/TA1_hdc_validation}
+\end{table}
+
+\begin{table}[h]
+  \caption{Baseline validation results: mean $\pm$ standard deviation over the folds, and mean fit time per fold.}
+  \label{tab:val-base}
+  \centering
+  \scriptsize
+  \input{generated/tables/TA2_baseline_validation}
+\end{table}
+
+\begin{table}[h]
+  \caption{Validation against test for every selected model: mean $\pm$ standard deviation of validation accuracy over
+  the \NFolds{} volunteer folds, the single clean test accuracy, and their difference. Fold models train on 18 of the
+  21 training volunteers; final models train on all 21.}
+  \label{tab:valtest}
+  \centering
+  \scriptsize
+  \input{generated/tables/TA8_val_vs_test}
+\end{table}
+
+\FloatBarrier
+\section{Extra figures and tables}
+\label{app:extra}
+
+\textbf{Nearest mean against $D$.} Figure~\ref{fig:nm} plots the test results of Table~\ref{tab:nm}
+(Section~\ref{sec:res-nm}) against the dimension $D$.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{F13_nearest_mean}
+  \caption{Test accuracy of the nearest-mean rule against $D$ (E11; bands: 95\% bootstrap intervals over the test
+  windows), with real-valued and with binarized class means, its limit $D\to\infty$, nearest centroid on the raw
+  features, HDC after retraining, and LDA. Table~\ref{tab:nm} gives the validation results, which show the same
+  pattern.}
+  \label{fig:nm}
+\end{figure}
+
+\textbf{Controls.} Table~\ref{tab:controls} lists the control pairs of Section~\ref{sec:res-controls}.
+
+\begin{table}[h]
+  \caption{Controls: each row compares two models that differ in one factor (S1; p@5 interpolated).}
+  \label{tab:controls}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \input{generated/tables/T5_controls}
+\end{table}
+
+\textbf{Angle preservation.} Figure~\ref{fig:angles} shows the check of the lifting view discussed in
+Section~\ref{sec:res-theory}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{F9_angle_preservation}
+  \caption{Angle preservation (E4) for \EFourNPairs{} random pairs of training windows: normalized Hamming distance
+  between their hypervectors against $\theta/\pi$ of their centered feature vectors. The line is $y=x$.}
+  \label{fig:angles}
+\end{figure}
+
+\textbf{All dimensions on clean data.} Table~\ref{tab:hdc-clean} gives the clean test accuracy of binary HDC for every
+$D$, with intervals over windows and over volunteers.
+
+\begin{table}[h]
+  \caption{Clean test accuracy of binary HDC for every $D$ (95\% bootstrap intervals over windows and over the
+  \NTestVol{} test volunteers).}
+  \label{tab:hdc-clean}
+  \centering
+  \small
+  \input{generated/tables/TA3_hdc_clean_sweep}
+\end{table}
+
+\textbf{Scenario S2.} Table~\ref{tab:s2} compares prototype faults only (S1) with prototype and projection faults
+(S2) for every $D$.
+
+\begin{table}[h]
+  \caption{Binary HDC: scenario S1 vs S2.}
+  \label{tab:s2}
+  \centering
+  \small
+  \input{generated/tables/TA4_s1_vs_s2}
+\end{table}
+
+\textbf{Non-finite rule.} In the main analysis, a window with a NaN or infinite score counts as wrong. Under a lenient
+rule, a NaN score never wins, infinite scores are ordered as numbers, and a window whose scores are all NaN still counts
+as wrong. Figure~\ref{fig:nonfinite} and Table~\ref{tab:nonfinite} compare the two rules for the baselines. Only the
+float32 curves change, and only after they have collapsed: p@5 is the same under both rules for every baseline, and
+the ranking of the float32 baselines by AUC does not change.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{FA1_nonfinite_rule}
+  \caption{Float32 baselines under the strict and lenient non-finite rules (a), and the fraction of test windows with
+  a NaN or infinite score (b); mean over \NTrials{} trials.}
+  \label{fig:nonfinite}
+\end{figure}
+
+\begin{table}[h]
+  \caption{p@5 (interpolated) and AUC of the baselines under the strict and lenient non-finite rules.}
+  \label{tab:nonfinite}
+  \centering
+  \small
+  \input{generated/tables/TA5_nonfinite_rule}
+\end{table}
+
+\textbf{Confusion matrices and memory.} Figure~\ref{fig:confusion} shows the confusion matrices of
+Section~\ref{sec:res-classes}, and Figure~\ref{fig:memory} the accuracy--memory trade-off of
+Section~\ref{sec:res-eff}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{F10_confusion}
+  \caption{Confusion matrices (rows: true class, row-normalized, \%). (a) Binary HDC at $\DS$, clean. (b) The best
+  baseline, clean. (c) Binary HDC at $\DS$ with $p=0.1$, summed over \NTrials{} trials.}
+  \label{fig:confusion}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{F11_accuracy_vs_memory}
+  \caption{Clean test accuracy against stored bits (log scale). Marker area grows with p@5; shape gives the format.
+  Open circles: binary HDC including a stored 1-bit projection matrix. Markers of models with equal bit counts are
+  shifted slightly along the $x$ axis so that all stay visible.}
+  \label{fig:memory}
+\end{figure}
+
+\textbf{Recall by class.} Figure~\ref{fig:recall} shows the recall of each class against $p$ for binary HDC at $\DS$ and
+for the best baseline in both formats.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{FA2_class_recall}
+  \caption{Recall of each activity against $p$ (S1; mean over \NTrials{} trials). The fault patterns are rebuilt from
+  the stored seeds of the main experiment.}
+  \label{fig:recall}
+\end{figure}
+
+\textbf{Seed variability (E9).} Table~\ref{tab:seeds} and Figure~\ref{fig:seeds} repeat the fault experiment for five
+projection seeds of HDC at $\DS$ (all other choices fixed) and five training seeds of the MLP. E9 draws its own fault
+patterns, so the run with our main projection seed differs slightly from Table~\ref{tab:robust}.
+
+\begin{table}[h]
+  \caption{Seed variability: clean accuracy, interpolated p@5, and AUC (S1, \NTrials{} trials per $p$).}
+  \label{tab:seeds}
+  \centering
+  \small
+  \input{generated/tables/TA6_seeds}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\linewidth]{FA3_seed_variability}
+  \caption{Clean accuracy and robustness AUC over five seeds.}
+  \label{fig:seeds}
+\end{figure}
+
+\FloatBarrier
+\section{Code availability}
+\label{app:code}
+The code is submitted with this report as \texttt{code.zip}.
+% GitHub link: left blank on purpose; Tanay adds it at submission.
+Repository: \hspace*{8cm}
+
+\noindent The repository holds code only; every result is in this PDF.
+
+\section{Reproducibility}
+\label{app:repro}
+\textbf{One command.} After \texttt{make setup}, the command \texttt{make all} downloads the data, runs the unit tests,
+tunes all models on the validation folds, runs the final stage, the extras, the figures, the tables, the report, the
+slides, and the submission archive. Every script is a thin wrapper around the library \texttt{src/hdfault}; figures and
+tables are made only from the saved results in \texttt{results/}, and every number in the text is a macro written by a
+script from these results.
+
+\textbf{Runtimes} on one \Cpu{} MacBook Pro (\RamGb{}~GB RAM), in minutes: data download and checks \RtData; validation
+tuning \RtTune; final fit and clean test \RtFinal; fault injection \RtFaults; extra experiments \RtExtras; figures
+\RtFigures. Total: about \RtTotal{} minutes.
+
+\textbf{Software.} Python \PyVersion, NumPy \VerNumpy{} (Apple Accelerate BLAS), SciPy \VerScipy, scikit-learn
+\VerSklearn, pandas \VerPandas, Matplotlib \VerMatplotlib. Exact versions of all packages are pinned in
+\texttt{requirements.txt}.
+
+\textbf{Seeds.} Fixed seeds control the validation folds, the projection matrix, the retraining order, the MLP and SVM
+fits, every fault trial (stored with its result), the input corruptions, and the bootstrap.
+
+\textbf{Test-set access.} The test loader refuses to run unless a script passes \texttt{final=True}, and it logs every
+access. Table~\ref{tab:access} is the complete log. The first entry is a one-time check of the downloaded files; no model
+was trained or evaluated in it. Entries 2--4 are the final stage, run after every choice was fixed. During that run we
+changed the extras script once, only to also save the per-window margins shown in Figure~\ref{fig:theory}b; no
+computed value changed. An independent review of this report then found a bug in the bootstrap interval of p@5
+(resamples that failed below the smallest tested $p$ were dropped instead of counted). We fixed it, added two
+diagnostics (the retraining margins and the LDA int8 check of Section~\ref{sec:res-clean}), and re-ran the complete
+final stage (entries 5--7). The re-run reproduced every trial result exactly. Only the intervals of p@5 changed, and
+the lenient-rule check of Appendix~\ref{app:extra}, whose rule we made stricter at the same time (a window with only NaN scores now counts as
+wrong). Entry 8 adds two analyses after we checked the report against our instructor's proposal feedback: the
+nearest-mean comparison E11 (Section~\ref{sec:res-nm}) and float32 input flips in E5
+(Section~\ref{sec:res-input}). We ran E11 on the validation folds first. E11 uses the final encoder and fits only class means on the training
+windows; the float32 input flips use the final models. No choice depends on either analysis, and the other E5
+results were recomputed with the same seeds and did not change.
+
+\begin{table}[h]
+  \caption{Complete log of test-set accesses (\texttt{results/TEST\_ACCESS\_LOG.txt}).}
+  \label{tab:access}
+  \centering
+  \scriptsize
+  \input{generated/tables/TA7_test_access}
+\end{table}
+
+\FloatBarrier
+\section*{AI use}
+% AI-use statement: left blank on purpose; Tanay writes it at submission, following the course instructions.
+\vspace*{4\baselineskip}

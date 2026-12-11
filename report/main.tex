@@ -1,0 +1,47 @@
+\documentclass{article}
+\input{preamble}
+
+\title{How Many Bits Can You Lose? Robustness of Hyperdimensional Computing to Memory Errors in Human Activity Recognition}
+
+\author{%
+  Tanay Mihani\\ Northeastern University, Boston, MA \And
+  Saket Ram Santhanam\\ Northeastern University, Boston, MA \AND
+  Shubham Bagdare\\ Northeastern University, Boston, MA \And
+  Mohammad Ahmed\\ Northeastern University, Boston, MA
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Low-voltage memory saves energy on wearable devices, but it flips stored bits at random. We ask how robust
+hyperdimensional computing (HDC) is to such flips, compared with standard classifiers, and where its robustness comes
+from. On the UCI Human Activity Recognition data (\NTrain{} training and \NTest{} test windows, split by volunteer),
+we compare binary HDC with nearest centroid, LDA, logistic regression, a linear SVM, and an MLP, each stored as float32
+and as int8. One fault model applies to every model: each stored bit flips independently with probability $p$, with
+\NTrials{} trials per $p$. All choices use volunteer-wise validation folds. On clean data, HDC is less accurate
+(\AccHdcTenK\% at $D=\DFlag$ against \AccBestBaseline\% for LDA). Under faults, it degrades slowly: it keeps
+\AccPcHdcTenK\% at $p=0.1$ and loses 5 points only at $p\approx\PFiveIHdcTenK$, about \RatioPFiveFlagVsBestInt{}
+times the flip rate that the most robust baseline (int8 nearest centroid) tolerates. Float32 baselines fail near
+$p=10^{-4}$, and one flip of the top exponent bit lowers logistic regression from \AccLrFp\% to \ETwoExpLrKOne\%. Controls show
+that 1-bit storage is the main source of robustness: 8-bit HDC built from the same class sums fails at
+$p\approx\PFiveIHdcEightFiveK$. A Gaussian model of the faulty Hamming distances predicts the measured accuracy
+within \EThreeMaxGapGaussAll{} points.
+\end{abstract}
+
+\input{sections/1_introduction}
+\input{sections/2_related_work}
+\input{sections/3_problem_formulation}
+\input{sections/4_methodology}
+\input{sections/5_experiments}
+\input{sections/6_conclusion}
+\input{sections/7_task_allocation}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

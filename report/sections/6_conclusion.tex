@@ -1,0 +1,25 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We asked how many bits a classifier can lose. Under one fault model and one test set, binary HDC loses its first 5
+points at a flip rate \RatioPFiveFlagVsBestInt{} times higher than the most robust standard classifier we tested:
+about $\PFiveIHdcTenK$ at $D=\DFlag$, against $\PFiveINcInt$ for int8 nearest centroid and a tested p@5 of
+$10^{-4}$ or less for every float32 baseline. It pays for this with \GapHdcAllMin--\GapHdcAllMax{} points of clean
+accuracy against LDA, logistic regression, the SVM, and the MLP, although it is \LeadHdcNcIntMin--\LeadHdcNcIntMax{}
+points more accurate than nearest centroid, the most robust baseline. The controls show
+where the robustness comes from. Storing each prototype element in one bit matters most: the same HDC model with 8-bit
+prototypes is as fragile as the int8 baselines. A larger $D$ then adds robustness at a rate that a simple Gaussian model
+predicts well, through the $\sqrt{D}$ growth of the signal-to-noise ratio. The lifting raises the clean accuracy of the
+nearest-mean rule, but our controls show no robustness gain from it. To answer our instructor's question: a
+nearest-mean classifier in a high dimension reaches \NmRealTenK\% at $D=\DFlag$ and \NmKernel\% in the limit
+$D\to\infty$, above nearest centroid (\NmRaw\%) but \NmKernelToBest{} points below LDA. For this rule a larger $D$
+cannot close the gap; retraining the prototypes closes part of it. For float32 models, the instructor's expectation
+holds: a single flip of a top exponent bit can halve the accuracy, and one such flip in one float32 input feature
+destroys every model, HDC included. Finally, robustness to memory faults is not robustness to noisy inputs: with
+corrupted sensor data, HDC has no consistent advantage over the linear models.
+
+\textbf{Future work.} We would (1) search for adversarial bit flips against HDC, as done for deep
+networks~\cite{rakin2019bitflip}; (2) test correlated, burst, and stuck-at faults and measured fault maps of real
+low-voltage memory; (3) measure energy on a device; (4) store the baselines in 1-bit or ternary form, to test whether
+1-bit storage alone also protects them; and (5) test whether smaller models, such as the low-dimensional classifier of
+Duan et al.~\cite{duan2022brain}, keep this robustness.
